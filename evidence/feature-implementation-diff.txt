@@ -1,0 +1,11 @@
+Changes for feature implementation (commit 8f1c1ba):
+
+Files changed:
+- src/RoomsView.jsx: Added minCapacity state, input field, validation
+- server/index.js: Added minCapacity query parameter handling
+- src/styles.css: Added styling for capacity filter input
+
+Key changes:
+1. Frontend: Added input for filtering by number of people with regex validation
+2. Backend: Added filtering logic room.capacity >= minCapacity
+3. CSS: Added .capacity-filter, .filter-label, .capacity-input styles

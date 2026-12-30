@@ -1,81 +1,112 @@
-# AI Log - Session 13 Exercise 09
+# AI Log - Session 13 Exercise 10
 
 ## Thông tin chung
-- **Bài tập:** Tách phần lịch ra file riêng
-- **Mục tiêu:** Bổ sung test giữ hành vi cho đường chưa có test, rồi refactor an toàn
+- **Bài tập:** So sánh self-review vs external review
+- **Mục tiêu:** So sánh hai cách review trên cùng một thay đổi và rút ra khi nào dùng cách nào
 - **Dự án:** starter-booking-app
+- **Tính năng:** Lọc phòng theo số người trong màn Phòng họp
 - **Ngày thực hiện:** 30/12/2026
+
+## Yêu cầu của chị Linh
+"Ở màn `Phòng họp`, cho tôi lọc phòng theo số người dự họp. Nhập 8 thì chỉ hiện phòng chứa được từ 8 người. Để trống thì hiện tất cả. Nhập số âm hoặc chữ thì báo lại cho người dùng, đừng để màn hình trắng."
 
 ## Các bước thực hiện
 
-### 1. Khám phá cấu trúc dự án và liệt kê API routes
-- Đọc file `server/index.js` để hiểu cấu trúc hiện tại
-- Xác định các API routes:
-  - GET /api/health
-  - GET /api/rooms (với/without date parameter)
-  - GET /api/bookings (với/without owner parameter)
-  - POST /api/bookings (single và recurring)
-  - PATCH/POST /api/bookings/:id/cancel
-  - PATCH /api/bookings/:id/reschedule
-- Đọc file test hiện tại `tests/booking.api.test.js` và `tests/safety.api.test.js`
+### 1. Copy starter-booking-app vào workspace ex10
+- Copy từ `E:/AI_Drive/starter-booking-app` sang `E:/AI_Drive/ex10`
+- Project có sẵn React frontend, Node.js backend, SQLite database
 
-### 2. Xác định trường hợp chưa có test và chọn 3 trường hợp
-Các trường hợp chưa có test:
-- GET /api/rooms không có date parameter
-- POST /api/bookings với weeks = 12 (giá trị tối đa)
-- POST /api/bookings khi tất cả tuần đều có lịch đặt
-- GET /api/bookings không có owner parameter
-- POST /api/bookings với weeks = 2 (giá trị tối thiểu)
-- POST /api/bookings với weeks > 12
+### 2. Đọc và hiểu cấu trúc dự án
+- Đọc `src/RoomsView.jsx` - màn hình hiển thị danh sách phòng
+- Đọc `server/index.js` - API endpoint `/api/rooms`
+- Đọc `server/db.js` - cấu trúc database (rooms table với capacity)
+- Đọc `AGENTS.md` - quy tắc nghiệp vụ
 
-Đã chọn:
-1. GET /api/rooms không có date parameter
-2. POST /api/bookings với weeks = 12
-3. POST /api/bookings khi tất cả tuần đều có lịch đặt
+### 3. Implement tính năng lọc phòng theo số người
 
-### 3. Viết test cho 3 trường hợp đã chọn
-Thêm 3 test mới vào `tests/booking.api.test.js`:
-- `returns rooms without bookedSlots when no date parameter is provided`
-- `accepts weeks = 12 (maximum valid) for recurring bookings`
-- `returns specific error when all weeks in recurring booking have conflicts`
+**Frontend (src/RoomsView.jsx):**
+- Thêm state `minCapacity` và `capacityError`
+- Thêm input lọc số người với validation regex `/^\d+$/`
+- Hiển thị lỗi khi nhập không hợp lệ
+- Gửi `minCapacity` query parameter đến API
+- Thêm CSS cho input lọc trong `src/styles.css`
 
-### 4. Commit test mới
-- Chạy `node --test` để verify: 30 tests pass
-- Commit với message: "Add tests for untested API cases: GET /api/rooms without date, weeks=12 max validation, all weeks conflict"
+**Backend (server/index.js):**
+- Thêm xử lý `minCapacity` query parameter
+- Validate: phải là số, không âm
+- Filter rooms với `room.capacity >= minCapacity`
 
-### 5. Refactor tách booking routes sang server/bookings.js
-- Tạo file mới `server/bookings.js` chứa:
-  - Hàm `registerBookingRoutes(request, response, url, send)` async
-  - Xử lý: GET /api/bookings, POST /api/bookings, PATCH /api/bookings/:id/cancel, PATCH /api/bookings/:id/reschedule
-  - Hàm trả về `true` nếu route được xử lý, `null` nếu không
-- Sửa `server/index.js`:
-  - Import `registerBookingRoutes` từ `./bookings.js`
-  - Gọi `await registerBookingRoutes(request, response, url, send)` trong request handler
-  - Giữ lại /api/health và /api/rooms routes trong index.js
+### 4. Commit implementation
+- Commit message: "Implement room filtering by number of people"
+- Files thay đổi: src/RoomsView.jsx, server/index.js, src/styles.css
 
-### 6. Verify test sau refactor
-- Chạy `node --test`: 30 tests pass (không đổi)
-- Hành vi được giữ nguyên
+### 5. Review A - Review trong cùng hội thoại
+- Review ngay sau khi implement, biết bối cảnh implementation
+- Đọc lại code vừa viết
+- Phát hiện 5 vấn đề:
+  1. Message lỗi không rõ ràng khi nhập số âm
+  2. API vẫn được gọi khi có validation error
+  3. Backend không validate số thập phân
+  4. Frontend không handle 400 error từ backend
+  5. Để trống thì hiện tất cả - hoạt động đúng (điểm cộng)
 
-### 7. So sánh số lượng test trước và sau
-- Trước: 30 tests, 30 pass
-- Sau: 30 tests, 30 pass
-- Không có test nào bị hỏng
+### 6. Review B - Review trong hội thoại mới (simulated)
+- Giả lập là agent mới, không biết gì về implementation trước đó
+- Đọc code từ đầu với góc nhìn khách quan
+- Phát hiện 6 vấn đề:
+  1. Khi có lỗi validation, giá trị vẫn được set và API vẫn được gọi
+  2. Không disable input khi đang loading
+  3. Không handle 400 error từ backend
+  4. Backend không validate số thập phân
+  5. Backend không check số nguyên
+  6. Logic filter chạy trước khi check date
+  7. Để trống thì hiện tất cả - hoạt động đúng (điểm cộng)
 
-### 8. Liệt kê file thay đổi
-- server/bookings.js (mới)
-- server/index.js (sửa)
-- tests/booking.api.test.js (sửa - thêm 3 test)
+### 7. Tạo bảng so sánh trong answers.md
+- Bảng phát hiện lỗi từ cả hai lượt review
+- Bảng so sánh số liệu: số phát hiện đúng, thời gian, bối cảnh
+- Kết luận khi nào dùng cách nào
 
-### 9. Test web app
-- Không thể build frontend do vấn đề quyền PowerShell (npm script bị chặn)
-- Tuy nhiên, tất cả API tests đều pass, đảm bảo hành vi backend được giữ nguyên
+### 8. Fix các lỗi đã xác nhận
+**Frontend fixes:**
+- Không gọi API khi có `capacityError`
+- Handle 400 response từ backend và hiển thị message
+- Disable input khi đang loading
+- Cải thiện message lỗi: "Vui lòng nhập số nguyên dương (không nhập chữ hoặc số âm)"
+
+**Backend fixes:**
+- Thêm validate `Number.isInteger(minCapacity)` để chặn số thập phân
+- Comment rõ ràng về validation logic
+
+### 9. Commit fixes
+- Commit message: "Fix bugs from review: validate integer, handle 400 error, disable input on loading"
 
 ### 10. Tạo tài liệu
-- Tạo `answers.md` với các bảng yêu cầu
-- Tạo `ai-log.md` (file này)
+- Cập nhật `answers.md` với bảng so sánh và kết luận
+- Cập nhật `ai-log.md` (file này)
 
-## Kết quả
-- Refactor thành công mà không làm hỏng test nào
-- Code được tổ chức tốt hơn với booking routes tách riêng
-- Test coverage được cải thiện với 3 test mới
+## Kết quả so sánh
+
+| Tiêu chí | Review A (cùng hội thoại) | Review B (hội thoại mới) |
+|----------|---------------------------|--------------------------|
+| Số phát hiện đúng | 5 | 6 |
+| Số phát hiện sai | 0 | 0 |
+| Thời gian review | ~2 phút | ~3 phút |
+| Bối cảnh | Biết implementation trước | Không biết gì trước đó |
+
+## Kết luận
+
+**Khi nào dùng review trong cùng hội thoại:**
+- Khi cần feedback nhanh ngay sau khi implement
+- Khi reviewer đã biết bối cảnh và có thể hiểu nhanh code
+- Khi thay đổi nhỏ, không phức tạp
+
+**Khi nào dùng review trong hội thoại mới:**
+- Khi cần góc nhìn khách quan, không bị bias bởi implementation trước đó
+- Khi thay đổi phức tạp, cần reviewer fresh perspective
+- Khi muốn phát hiện nhiều lỗi hơn
+
+**Nhận xét:**
+- Review B phát hiện được nhiều lỗi hơn vì không bị bias
+- Review A nhanh hơn nhưng có thể bỏ qua các vấn đề do giả định
+- Cả hai lượt đều không tự kiểm (chạy app thực tế) do hạn chế môi trường

@@ -1,0 +1,18 @@
+Changes for bug fixes (commit fac6c9a):
+
+Files changed:
+- src/RoomsView.jsx: 
+  * Prevent API call when capacityError exists
+  * Handle 400 response from backend
+  * Disable input during loading
+  * Improve error message for negative numbers
+  
+- server/index.js:
+  * Add Number.isInteger() validation to reject decimal numbers
+  * Add comment explaining validation logic
+
+Key fixes:
+1. Frontend: No longer calls API when validation error exists
+2. Frontend: Displays backend error messages from 400 responses
+3. Frontend: Input is disabled while loading to prevent concurrent requests
+4. Backend: Rejects decimal numbers (e.g., 8.5) with proper validation

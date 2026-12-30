@@ -1,0 +1,6 @@
+Git log showing commits:
+fac6c9a Fix bugs from review: validate integer, handle 400 error, disable input on loading
+8f1c1ba Implement room filtering by number of people
+b412e06 Add documentation: answers.md, ai-log.md, evidence/
+e66142a Refactor: Extract booking routes to server/bookings.js
+e65b384 Add tests for untested API cases: GET /api/rooms without date, weeks=12 max validation, all weeks conflict
