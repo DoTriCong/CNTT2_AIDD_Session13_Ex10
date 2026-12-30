@@ -3,6 +3,8 @@ import DateField from './DateField.jsx';
 
 export default function RoomsView({onBookRoom}) {
   const [date, setDate] = useState('2027-03-15');
+  const [minCapacity, setMinCapacity] = useState('');
+  const [capacityError, setCapacityError] = useState('');
   const [rooms, setRooms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -12,7 +14,11 @@ export default function RoomsView({onBookRoom}) {
     setLoading(true);
     setError('');
 
-    fetch(`/api/rooms?date=${encodeURIComponent(date)}`)
+    const url = minCapacity
+      ? `/api/rooms?date=${encodeURIComponent(date)}&minCapacity=${encodeURIComponent(minCapacity)}`
+      : `/api/rooms?date=${encodeURIComponent(date)}`;
+
+    fetch(url)
       .then((response) => {
         if (!response.ok) throw new Error('Không tải được danh sách phòng');
         return response.json();
@@ -30,7 +36,7 @@ export default function RoomsView({onBookRoom}) {
     return () => {
       cancelled = true;
     };
-  }, [date]);
+  }, [date, minCapacity]);
 
   return (
     <section className="page-section">
@@ -44,6 +50,31 @@ export default function RoomsView({onBookRoom}) {
           className="date-pill"
           ariaLabel="Lọc theo ngày"
         />
+        <div className="capacity-filter">
+          <label htmlFor="minCapacity" className="filter-label">Số người:</label>
+          <input
+            id="minCapacity"
+            type="text"
+            value={minCapacity}
+            onChange={(e) => {
+              const value = e.target.value;
+              if (value === '') {
+                setMinCapacity('');
+                setCapacityError('');
+              } else if (/^\d+$/.test(value)) {
+                setMinCapacity(value);
+                setCapacityError('');
+              } else {
+                setMinCapacity(value);
+                setCapacityError('Vui lòng nhập số nguyên dương');
+              }
+            }}
+            className="capacity-input"
+            placeholder="Để trống để hiện tất cả"
+            aria-label="Lọc theo số người"
+          />
+          {capacityError && <span className="feedback error">{capacityError}</span>}
+        </div>
       </div>
 
       {error && <p className="feedback error">{error}</p>}

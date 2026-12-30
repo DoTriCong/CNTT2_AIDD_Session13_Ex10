@@ -75,7 +75,18 @@ createServer(async (request, response) => {
   
   if (request.method === 'GET' && url.pathname === '/api/rooms') {
     const date = url.searchParams.get('date');
-    const rooms = db.prepare('SELECT * FROM rooms ORDER BY id').all();
+    const minCapacityParam = url.searchParams.get('minCapacity');
+    
+    let rooms = db.prepare('SELECT * FROM rooms ORDER BY id').all();
+    
+    if (minCapacityParam) {
+      const minCapacity = Number(minCapacityParam);
+      if (isNaN(minCapacity) || minCapacity < 0) {
+        return send(response, 400, {error: 'Số người phải là số nguyên dương'});
+      }
+      rooms = rooms.filter((room) => room.capacity >= minCapacity);
+    }
+    
     if (!date) return send(response, 200, rooms);
 
     const slotStmt = db.prepare(
