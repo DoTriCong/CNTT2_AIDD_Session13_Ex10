@@ -81,7 +81,8 @@ createServer(async (request, response) => {
     
     if (minCapacityParam) {
       const minCapacity = Number(minCapacityParam);
-      if (isNaN(minCapacity) || minCapacity < 0) {
+      // Validate: phải là số, không được âm, phải là số nguyên
+      if (isNaN(minCapacity) || minCapacity < 0 || !Number.isInteger(minCapacity)) {
         return send(response, 400, {error: 'Số người phải là số nguyên dương'});
       }
       rooms = rooms.filter((room) => room.capacity >= minCapacity);

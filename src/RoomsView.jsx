@@ -14,13 +14,23 @@ export default function RoomsView({onBookRoom}) {
     setLoading(true);
     setError('');
 
+    // Không gọi API nếu có lỗi validation
+    if (capacityError) {
+      setLoading(false);
+      return;
+    }
+
     const url = minCapacity
       ? `/api/rooms?date=${encodeURIComponent(date)}&minCapacity=${encodeURIComponent(minCapacity)}`
       : `/api/rooms?date=${encodeURIComponent(date)}`;
 
     fetch(url)
       .then((response) => {
-        if (!response.ok) throw new Error('Không tải được danh sách phòng');
+        if (!response.ok) {
+          return response.json().then((err) => {
+            throw new Error(err.error || 'Không tải được danh sách phòng');
+          });
+        }
         return response.json();
       })
       .then((data) => {
@@ -36,7 +46,7 @@ export default function RoomsView({onBookRoom}) {
     return () => {
       cancelled = true;
     };
-  }, [date, minCapacity]);
+  }, [date, minCapacity, capacityError]);
 
   return (
     <section className="page-section">
@@ -56,6 +66,7 @@ export default function RoomsView({onBookRoom}) {
             id="minCapacity"
             type="text"
             value={minCapacity}
+            disabled={loading}
             onChange={(e) => {
               const value = e.target.value;
               if (value === '') {
@@ -66,7 +77,7 @@ export default function RoomsView({onBookRoom}) {
                 setCapacityError('');
               } else {
                 setMinCapacity(value);
-                setCapacityError('Vui lòng nhập số nguyên dương');
+                setCapacityError('Vui lòng nhập số nguyên dương (không nhập chữ hoặc số âm)');
               }
             }}
             className="capacity-input"

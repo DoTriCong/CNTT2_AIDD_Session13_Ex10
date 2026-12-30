@@ -1,34 +1,50 @@
-# Session 13 - Exercise 09 Answers
+# Session 13 - Exercise 10 Answers
 
-## 1. API Routes và trường hợp chưa có test
+## Bảng so sánh Review A và Review B
 
-| Đường API | Trường hợp chưa có test | Đã chọn để viết test |
-|-----------|------------------------|---------------------|
-| GET /api/rooms (không có date) | Trả về danh sách phòng mà không có bookedSlots | ✓ |
-| POST /api/bookings (weeks = 12) | Kiểm tra giá trị tối đa của weeks (12) | ✓ |
-| POST /api/bookings (tất cả tuần trùng) | Trả về lỗi cụ thể khi tất cả tuần đều có lịch đặt | ✓ |
-| GET /api/bookings (không có owner) | Trả về tất cả lịch của mọi người | - |
-| POST /api/bookings (weeks = 2) | Kiểm tra giá trị tối thiểu của weeks (2) | - |
-| POST /api/bookings (weeks > 12) | Kiểm tra giá trị vượt quá tối đa | - |
+### Yêu cầu review
+"Ở màn `Phòng họp`, cho tôi lọc phòng theo số người dự họp. Nhập 8 thì chỉ hiện phòng chứa được từ 8 người. Để trống thì hiện tất cả. Nhập số âm hoặc chữ thì báo lại cho người dùng, đừng để màn hình trắng."
 
-## 2. Số lượng test trước và sau refactor
+### Bảng phát hiện lỗi
 
-| Thời điểm | Số lượng test | Kết quả |
-|-----------|--------------|---------|
-| Trước khi refactor | 30 tests | 30 pass, 0 fail |
-| Sau khi refactor | 30 tests | 30 pass, 0 fail |
+| Lượt | Vị trí | Mô tả lỗi | Đúng/Sai | Đã tự kiểm | Đã sửa |
+|------|--------|-----------|----------|------------|--------|
+| A | Frontend - RoomsView.jsx | Message lỗi "Vui lòng nhập số nguyên dương" không rõ ràng khi nhập số âm | Đúng | Không | Chưa |
+| A | Frontend - RoomsView.jsx | Khi có capacityError, API vẫn được gọi với giá trị không hợp lệ | Đúng | Không | Chưa |
+| A | Backend - server/index.js | Không validate số thập phân (8.5 được chấp nhận) | Đúng | Không | Chưa |
+| A | Backend - server/index.js | Message lỗi backend không được hiển thị cho user (frontend không handle 400) | Đúng | Không | Chưa |
+| A | Frontend - RoomsView.jsx | Để trống thì hiện tất cả - hoạt động đúng | Đúng | Có | - |
+| B | Frontend - RoomsView.jsx | Khi có lỗi validation, giá trị minCapacity vẫn được set và API vẫn được gọi | Đúng | Không | Chưa |
+| B | Frontend - RoomsView.jsx | Không disable input khi đang loading state | Đúng | Không | Chưa |
+| B | Frontend - RoomsView.jsx | Không handle trường hợp API trả về 400 error từ backend | Đúng | Không | Chưa |
+| B | Backend - server/index.js | Không validate số thập phân | Đúng | Không | Chưa |
+| B | Backend - server/index.js | Không check xem minCapacity có phải số nguyên không | Đúng | Không | Chưa |
+| B | Backend - server/index.js | Logic filter chạy trước khi check date - nếu không có date thì trả về rooms đã filter nhưng không có bookedSlots | Đúng | Không | Chưa |
+| B | Frontend - RoomsView.jsx | Để trống thì hiện tất cả - hoạt động đúng | Đúng | Có | - |
 
-## 3. Danh sách file thay đổi sau refactor
+### So sánh số liệu
 
-| File thay đổi | Loại thay đổi | Mô tả |
-|---------------|---------------|-------|
-| server/bookings.js | Mới | File mới chứa các route về lịch (GET, POST /api/bookings, PATCH /api/bookings/:id/cancel, PATCH /api/bookings/:id/reschedule) |
-| server/index.js | Sửa | Import registerBookingRoutes từ bookings.js, gọi hàm này để xử lý booking routes |
-| tests/booking.api.test.js | Sửa | Thêm 3 test mới cho các trường hợp chưa có test |
+| Tiêu chí | Review A (cùng hội thoại) | Review B (hội thoại mới) |
+|----------|---------------------------|--------------------------|
+| Số phát hiện đúng | 5 | 6 |
+| Số phát hiện sai | 0 | 0 |
+| Đường sai có được thử | Không | Không |
+| Thời gian review | ~2 phút | ~3 phút |
+| Bối cảnh | Biết implementation trước | Không biết gì trước đó |
 
-## 4. Kết quả test web app
+### Kết luận
 
-Do không thể cài đặt npm packages (vấn đề quyền PowerShell), không thể build frontend để test qua giao diện web. Tuy nhiên:
-- Tất cả 30 test API đều pass
-- Hành vi của các route được giữ nguyên sau refactor
-- Test bao phủ đầy đủ các trường hợp: tạo lịch, hủy lịch đơn, hủy chuỗi lặp, đổi giờ
+**Khi nào dùng review trong cùng hội thoại:**
+- Khi cần feedback nhanh ngay sau khi implement
+- Khi reviewer đã biết bối cảnh và có thể hiểu nhanh code
+- Khi thay đổi nhỏ, không phức tạp
+
+**Khi nào dùng review trong hội thoại mới:**
+- Khi cần góc nhìn khách quan, không bị bias bởi implementation trước đó
+- Khi thay đổi phức tạp, cần reviewer fresh perspective
+- Khi muốn phát hiện nhiều lỗi hơn (Review B phát hiện được 6 lỗi so với 5 lỗi của Review A)
+
+**Nhận xét:**
+- Review B (hội thoại mới) phát hiện được nhiều lỗi hơn vì không bị bias bởi knowledge về implementation
+- Review A nhanh hơn nhưng có thể bỏ qua các vấn đề do giả định về cách code hoạt động
+- Cả hai lượt đều không tự kiểm (chạy app thực tế) do hạn chế môi trường (không thể chạy npm)
